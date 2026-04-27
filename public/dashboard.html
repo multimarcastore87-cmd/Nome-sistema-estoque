@@ -1,62 +1,72 @@
-<link rel="stylesheet" href="style.css">
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dashboard</title>
+
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
-<div class="container">
-  <h2>📊 Dashboard</h2>
+<style>
+body{
+  font-family: Arial;
+  background:#0f172a;
+  color:white;
+  text-align:center;
+}
 
-  <div id="cards"></div>
+.card{
+  background:#1e293b;
+  padding:20px;
+  margin:20px;
+  border-radius:10px;
+}
 
-  <canvas id="estoqueChart"></canvas>
-  <br>
-  <canvas id="vendasChart"></canvas>
+canvas{
+  max-width:600px;
+  margin:auto;
+}
+</style>
+</head>
+
+<body>
+
+<h1>📊 Dashboard Sistema Estoque</h1>
+
+<div class="card">
+<h3>Total de Produtos</h3>
+<h2 id="total"></h2>
+</div>
+
+<div class="card">
+<canvas id="grafico"></canvas>
 </div>
 
 <script>
-async function carregar() {
-  const res = await fetch("/produtos");
-  const produtos = await res.json();
 
-  // KPIs
-  const totalProdutos = produtos.length;
-  const estoqueTotal = produtos.reduce((s, p) => s + p.estoque, 0);
+async function carregar(){
+ const res = await fetch("/produtos");
+ const produtos = await res.json();
 
-  cards.innerHTML = `
-    <p>📦 Produtos: ${totalProdutos}</p>
-    <p>📊 Estoque total: ${estoqueTotal}</p>
-  `;
+ document.getElementById("total")
+   .innerText = produtos.length;
 
-  // GRÁFICO 1 - Estoque
-  new Chart(document.getElementById("estoqueChart"), {
-    type: "bar",
-    data: {
-      labels: produtos.map(p => p.nome),
-      datasets: [{
-        label: "Estoque",
-        data: produtos.map(p => p.estoque),
-        backgroundColor: "#38bdf8"
-      }]
-    }
-  });
+ const nomes = produtos.map(p=>p.nome);
+ const quantidades = produtos.map(p=>p.quantidade);
 
-  // GRÁFICO 2 - Simulação de vendas (porque ainda não temos histórico)
-  new Chart(document.getElementById("vendasChart"), {
-    type: "pie",
-    data: {
-      labels: produtos.map(p => p.nome),
-      datasets: [{
-        label: "Vendas (simulado)",
-        data: produtos.map(() => Math.floor(Math.random() * 10 + 1)),
-        backgroundColor: [
-          "#38bdf8",
-          "#22c55e",
-          "#f97316",
-          "#a855f7",
-          "#ef4444"
-        ]
-      }]
-    }
-  });
+ new Chart(document.getElementById("grafico"),{
+   type:"bar",
+   data:{
+     labels:nomes,
+     datasets:[{
+       label:"Estoque",
+       data:quantidades
+     }]
+   }
+ });
 }
 
 carregar();
+
 </script>
+
+</body>
+</html>

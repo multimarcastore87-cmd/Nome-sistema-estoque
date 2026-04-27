@@ -1,72 +1,140 @@
+let usuarios = {
+  "loja-demo": "1234",
+  "empresa-x": "1234"
+};
 const express = require("express");
-const app = express();
-const bcrypt = require("bcrypt");
-const jwt = require("jsonwebtoken");
+const fs = require("fs");
 
-const SECRET = "minha-chave-secreta";
+const app = express();
+
 app.use(express.json());
 app.use(express.static("public"));
-app.post("/login", async (req, res) => {
-  const { loja, senha } = req.body;
 
-  const user = usuarios.find(u => u.loja === loja);
+/* ======================
+   CARREGAR DADOS
+====================== */
 
-  if (!user) {
-    return res.json({ ok: false, msg: "Usuário não encontrado" });
+let dados = {};
+
+try {
+  dados = JSON.parse(
+    fs.readFileSync("./data/produtos.json")
+  );
+} catch {
+  dados = {};
+}
+
+/* ======================
+   SALVAR DADOS
+====================== */
+
+function salvarDados() {
+  fs.writeFileSync(
+    "./data/produtos.json",
+    JSON.stringify(dados, null, 2)
+  );
+}
+
+/* ======================
+   CADASTRAR PRODUTO
+====================== */
+
+app.post("/produto", (req, res) => {
+
+  const { loja, nome, quantidade } = req.body;
+
+  if (!dados[loja]) {
+    dados[loja] = [];
   }
 
-  const senhaOk = await bcrypt.compare(senha, user.senha);
+  dados[loja].push({
+    nome,
+    quantidade
+  });
 
-  if (!senhaOk) {
-    return res.json({ ok: false, msg: "Senha inválida" });
-  }
+  salvarDados();
 
-  const token = jwt.sign({ loja }, SECRET, { expiresIn: "1h" });
+  res.json({ ok: true });
 
-  res.json({ ok: true, token });
-});
-});
-// "banco de dados" simples (temporário)
-let usuarios = [
-  {
-    loja: "admin",
-    senha: bcrypt.hashSync("1234", 10)
-  }
-];
-let produtos = [];
-let usuarioLogado = "loja-demo";
-let dados = {
-  "loja-demo": []
-};
-// cadastrar produto
-app.post("/produtos", (req, res) => {
-  const produto = req.body;
-  produtos.push(produto);
-  res.json({ ok: true, produtos });
 });
 
-// listar produtos
-app.get("/produtos", (req, res) => {
-  res.json(produtos);
+/* ======================
+   LISTAR PRODUTOS
+====================== */
+
+app.get("/produtos/:loja", (req, res) => {
+
+  const loja = req.params.loja;
+
+  res.json(dados[loja] || []);
+
 });
-// registrar venda e diminuir estoque
+
+/* ======================
+   REGISTRAR VENDA
+====================== */
+
 app.post("/venda", (req, res) => {
-  const { nome, quantidade } = req.body;
+
+  const { loja, nome } = req.body;
+
+  const produtos = dados[loja] || [];
 
   const produto = produtos.find(p => p.nome === nome);
 
-  if (!produto) {
-    return res.json({ ok: false, msg: "Produto não encontrado" });
+  if (produto && produto.quantidade > 0) {
+
+    produto.quantidade--;
+
+    salvarDados();
+
+    res.json({ ok: true });
+
+  } else {
+    res.json({ ok: false });
   }
 
-  if (produto.estoque < quantidade) {
-    return res.json({ ok: false, msg: "Estoque insuficiente" });
-  }
-
-  produto.estoque -= quantidade;
-
-  res.json({ ok: true, produto });
 });
+
+
+/* ======================
+  ROTA LOGIN
+====================== */
+app.post("/login", (req,res)=>{
+
+ const { loja, senha } = req.body;
+
+ if(usuarios[loja] === senha){
+   res.json({ok:true});
+ }else{
+   res.json({ok:false});
+ }
+
+});
+/* ======================
+  ROTA DASHBOARD
+====================== */
+app.get("/dashboard/:loja",(req,res)=>{
+
+ const loja = req.params.loja;
+
+ const produtos = dados[loja] || [];
+
+ const totalProdutos = produtos.length;
+
+ const estoqueTotal =
+   produtos.reduce((s,p)=>s+p.quantidade,0);
+
+ res.json({
+   totalProdutos,
+   estoqueTotal
+ });
+
+});
+/* ======================
+   SERVIDOR
+====================== */
+
 app.listen(3003, () => {
   console.log("Sistema de Estoque rodando 🚀");
 });
