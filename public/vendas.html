@@ -1,0 +1,31 @@
+<link rel="stylesheet" href="style.css">
+
+<div class="container">
+  <h2>🛒 Registrar Venda</h2>
+
+  <input id="nome" placeholder="Nome do produto">
+  <input id="qtd" placeholder="Quantidade">
+
+  <button onclick="vender()">Vender</button>
+
+  <p id="msg"></p>
+</div>
+
+<script>
+async function vender() {
+  const res = await fetch("/venda", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      nome: nome.value,
+      quantidade: Number(qtd.value)
+    })
+  });
+
+  const data = await res.json();
+
+  msg.innerHTML = data.ok
+    ? "✅ Venda realizada!"
+    : "❌ " + data.msg;
+}
+</script>

@@ -1,0 +1,62 @@
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<div class="container">
+  <h2>📊 Dashboard</h2>
+
+  <div id="cards"></div>
+
+  <canvas id="estoqueChart"></canvas>
+  <br>
+  <canvas id="vendasChart"></canvas>
+</div>
+
+<script>
+async function carregar() {
+  const res = await fetch("/produtos");
+  const produtos = await res.json();
+
+  // KPIs
+  const totalProdutos = produtos.length;
+  const estoqueTotal = produtos.reduce((s, p) => s + p.estoque, 0);
+
+  cards.innerHTML = `
+    <p>📦 Produtos: ${totalProdutos}</p>
+    <p>📊 Estoque total: ${estoqueTotal}</p>
+  `;
+
+  // GRÁFICO 1 - Estoque
+  new Chart(document.getElementById("estoqueChart"), {
+    type: "bar",
+    data: {
+      labels: produtos.map(p => p.nome),
+      datasets: [{
+        label: "Estoque",
+        data: produtos.map(p => p.estoque),
+        backgroundColor: "#38bdf8"
+      }]
+    }
+  });
+
+  // GRÁFICO 2 - Simulação de vendas (porque ainda não temos histórico)
+  new Chart(document.getElementById("vendasChart"), {
+    type: "pie",
+    data: {
+      labels: produtos.map(p => p.nome),
+      datasets: [{
+        label: "Vendas (simulado)",
+        data: produtos.map(() => Math.floor(Math.random() * 10 + 1)),
+        backgroundColor: [
+          "#38bdf8",
+          "#22c55e",
+          "#f97316",
+          "#a855f7",
+          "#ef4444"
+        ]
+      }]
+    }
+  });
+}
+
+carregar();
+</script>

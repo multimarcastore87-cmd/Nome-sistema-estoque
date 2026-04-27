@@ -1,0 +1,39 @@
+<link rel="stylesheet" href="style.css">
+
+<div class="container">
+  <h2>📦 Cadastro de Produtos</h2>
+
+  <input id="nome" placeholder="Nome do produto">
+  <input id="estoque" placeholder="Quantidade">
+
+  <button onclick="salvar()">Salvar</button>
+
+  <h3>Lista</h3>
+  <ul id="lista"></ul>
+</div>
+
+<script>
+async function salvar() {
+  await fetch("/produtos", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({
+      nome: nome.value,
+      estoque: Number(estoque.value)
+    })
+  });
+
+  carregar();
+}
+
+async function carregar() {
+  const res = await fetch("/produtos");
+  const data = await res.json();
+
+  lista.innerHTML = data.map(p =>
+    `<li>📦 ${p.nome} - Estoque: ${p.estoque}</li>`
+  ).join("");
+}
+
+carregar();
+</script>
